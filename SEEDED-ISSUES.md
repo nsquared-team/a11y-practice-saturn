@@ -208,3 +208,55 @@ required-field marking, and text-over-image contrast.
 
 Use Section C's "Detectable" column as the predicted overlap when comparing against the
 AAArdvark scan results.
+
+---
+
+## F. PDF test files (added 2026-12-10)
+
+Two PDFs for testing AAArdvark's PDF scanning, which checks against PDF/UA-1. Both are linked
+from `property-detail.html`, just below the description of the residence. Those two links are
+accessible on purpose; the problems are inside the PDFs.
+
+| File | Pages | Expected result |
+|------|-------|-----------------|
+| `pdfs/aurelia-brochure.pdf` | 4 | The first five planted problems below are reported. The sixth, column reading order, probably is not. |
+| `pdfs/aurelia-floor-plans.pdf` | 2 | One Critical issue: "PDF is image-only and cannot be read by screen readers" |
+
+The veraPDF results below are from veraPDF 1.30.4. AAArdvark has not scanned these files yet, so
+its expected results are still predictions.
+
+### pdfs/aurelia-brochure.pdf
+
+Tagged, with real selectable text and a fillable form. It looks normal on screen.
+
+| Planted problem | Where | veraPDF rule (failed checks) |
+|-----------------|-------|------------------------------|
+| Photos have no alt text | 4 photos, one per page | 7.3-1 (4) |
+| Headings skip from H1 to H3 | "Aurelia" on page 1, then "The Residence" on page 2. There is no H2. | 7.4.2-1 (1) |
+| No document language | Whole document | 7.2-34, page text (80); 7.2-2, bookmarks (7); 7.2-33, metadata (2) |
+| Links have no description | 3 links: 1 on page 2, 2 on page 4 | 7.18.5-2 (3) and 7.18.1-2 (3) |
+| Form fields have no accessible names | Name, email, and preferred date on page 4. Their internal names are `Text1` to `Text3`. | 7.18.1-3 (3) |
+| Tags read straight across two columns | "Within" and "Beyond the Glass" on page 3 | **Manual check only:** none |
+
+That is 8 rules and 103 failed checks in total. The same brochure with nothing planted passes
+PDF/UA-1, so every failure comes from the problems above.
+
+**To check the columns by hand:** read page 3 with a screen reader. It mixes the two columns line
+by line: "Crystal wraps every principal room from floor / A terrace of polished ice reaches out
+past the / to ceiling, so the rings drift past you in slow, / edge of the platform…"
+
+### pdfs/aurelia-floor-plans.pdf
+
+Each page is a single full-page image made to look scanned. There is no text (`pdftotext` returns
+nothing), no fonts (`pdffonts` lists none), no tags, and no OCR.
+
+| Planted problem | veraPDF rule (failed checks) |
+|-----------------|------------------------------|
+| Image-only, so nothing can be read aloud | No single rule says this. veraPDF reports its side effects: 7.1-3, untagged content (2); 7.1-11, no tag tree (1); 6.2-1, not marked as tagged (1); 7.1-8, no metadata (1); 7.1-10, no display title setting (1) |
+
+### Rebuilding the PDFs
+
+Both scripts need Docker and nothing else:
+
+- `tools/pdf/build.sh` rebuilds both files.
+- `tools/pdf/check.sh` confirms that they still fail exactly as listed here.
